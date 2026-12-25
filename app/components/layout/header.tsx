@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { parseISODate, toISODate } from "@/app/lib/calendar-dates";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { can } from "@/lib/auth/permissions";
@@ -13,6 +14,38 @@ import { useTerms } from "@/app/hooks/use-terms";
 import { navText, visibleNavItems, type NavArea } from "@/app/constants/navigation";
 import type { SidebarBadges } from "@/app/types/api";
 import { Modal } from "@/app/components/ui/modal";
+
+function watchDay(update: () => void) {
+  let timer: ReturnType<typeof setTimeout>;
+  function refresh() {
+    clearTimeout(timer);
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    timer = setTimeout(refresh, midnight.getTime() - now.getTime());
+    update();
+  }
+  refresh();
+  document.addEventListener("visibilitychange", refresh);
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", refresh);
+  };
+}
+
+function AgendaToday() {
+  const today = useSyncExternalStore(watchDay, () => toISODate(new Date()), () => "");
+  const params = useSearchParams();
+  if (!today) return <span className="size-11" aria-hidden="true"/>;
+  const date = parseISODate(today);
+  const month = date.toLocaleDateString("it-IT", {month:"short"}).slice(0,3).toUpperCase();
+  // Cambia la chiave della vista anche se l'utente si è spostato dalla giornata odierna dentro Agenda.
+  const href = "/agenda?giorno=" + today + (params.toString() === "giorno=" + today ? "&oggi=1" : "");
+  return <Link href={href} aria-label="Agenda di oggi" title="Agenda di oggi"
+    className="flex flex-col items-center justify-center size-11 rounded-[13px] border border-line bg-surface hover:border-line-strong font-extrabold leading-none">
+    <span className="text-[19px]">{date.getDate()}</span>
+    <span className="text-[11px] text-pink">{month}</span>
+  </Link>;
+}
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -61,9 +94,9 @@ export default function Header({ onMenuClick, area, title, subtitle, badges }: H
     return () => document.removeEventListener("keydown", key);
   }, []);
   return <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-y-3 lg:flex lg:flex-wrap lg:gap-3">
-    <div className="lg:hidden flex gap-1 sm:gap-2 items-center">
-      <button onClick={onMenuClick} className="grid place-items-center size-10" aria-label="Apri menu"><Menu size={22}/></button>
-      <PracticeButton searching={panel === "search"} onSearch={search}/>
+    <div className="flex gap-1 sm:gap-2 items-center lg:order-1">
+      <button onClick={onMenuClick} className="lg:hidden grid place-items-center size-11" aria-label="Apri menu"><Menu size={24} strokeWidth={2.6}/></button>
+      {can(me?.permissions, "calendar:read") && <AgendaToday/>}
     </div>
     <Link href={area === "studio" ? "/" : "/contabile"} className="lg:hidden flex justify-center"><BrandWordmark/></Link>
     <div className="min-w-0 max-lg:order-3 max-lg:col-span-3 lg:flex-1 flex items-center justify-between gap-2">
@@ -71,16 +104,16 @@ export default function Header({ onMenuClick, area, title, subtitle, badges }: H
         <h1 className="font-bold text-[25px] sm:text-[30px] xl:text-[34px] tracking-[-.045em] leading-tight">{title}<span className="text-pink">.</span></h1>
         <p className={`text-ink-muted mt-1 text-xs sm:text-sm font-medium ${pathname !== "/" ? "max-lg:hidden" : ""}`}>{subtitle}</p>
       </div>
+      <PracticeButton searching={panel === "search"} onSearch={search}/>
     </div>
-    <div className="flex items-center gap-1 sm:gap-2 justify-end">
-      <div className="hidden lg:block"><PracticeButton searching={panel === "search"} onSearch={search}/></div>
+    <div className="flex items-center gap-1 sm:gap-2 justify-end lg:order-2">
       <button onClick={e => { setOpener(e.currentTarget); setPanel("alerts"); }} aria-label="Notifiche"
-        className="relative grid place-items-center size-10 bg-surface border border-line hover:border-line-strong rounded-xl">
-        <Bell size={19}/>{!!links.length && <span className="absolute right-2 top-2 size-2.5 border-2 border-surface rounded-full bg-pink"/>}
+        className="relative grid place-items-center size-11 bg-surface border border-line hover:border-line-strong rounded-[13px]">
+        <Bell size={22} strokeWidth={2.3}/>{!!links.length && <span className="absolute right-2 top-2 size-2.5 border-2 border-surface rounded-full bg-pink"/>}
       </button>
       {!!shortcuts.length && <button aria-label="Crea" title="Crea" onClick={e => { setOpener(e.currentTarget); setPanel("create"); }}
-        className="shrink-0 flex gap-1.5 items-center justify-center size-10 lg:w-auto lg:px-3 rounded-xl bg-accent text-white text-xs">
-        <Plus size={19}/><span className="hidden lg:block">Crea</span>
+        className="shrink-0 flex gap-1.5 items-center justify-center size-11 rounded-[13px] bg-accent text-white text-xs">
+        <Plus size={23} strokeWidth={2.5}/>
       </button>}
     </div>
     <PracticePanel onSearch={search}/>

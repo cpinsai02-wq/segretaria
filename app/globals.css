@@ -272,12 +272,13 @@ header .brand-lockup { font-size: clamp(1.125rem, calc(10vw - .875rem), 1.6875re
 }
 /* AriA: comandi e guida condivisi dalle aree studio e contabile. */
 .aria-trigger {
-  position: relative; display: inline-grid; place-items: center; flex: none;
-  width: 48px; height: 48px; border: 0; border-radius: 50%; padding: 0;
-  vertical-align: middle; line-height: 0; touch-action: manipulation;
-  appearance: none; box-shadow: none; -webkit-tap-highlight-color: transparent;
-  background: transparent;
+  position:relative; display:inline-flex; align-items:center; justify-content:center;
+  gap:5px; flex:none; height:44px; padding:0 12px 0 9px; border:0; border-radius:13px;
+  background:linear-gradient(115deg,#fba7d2,var(--pink-light)); color:#530f36;
+  font-size:18px; font-weight:800; letter-spacing:-.03em; line-height:1;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
 }
+.aria-trigger > .aria-head { width:31px; }
 .aria-head {
   position: relative; display: block; isolation: isolate;
   width: 44px; flex: none; aspect-ratio: 1000 / 760;
@@ -395,10 +396,12 @@ header .brand-lockup { font-size: clamp(1.125rem, calc(10vw - .875rem), 1.6875re
   .aria-card {gap:8px; padding-inline:10px;}
   .aria-progress {display:none;}
 }
-@media (max-width:1023px) {
-  .aria-trigger { width:44px; height:44px; }
-  .aria-head { width:40px; }
-  header > div:first-child:has(.aria-trigger) { gap:0; }
+@media (max-width:380px) {
+  header .brand-lockup { font-size:clamp(15px,calc(16vw - 37px),23px); }
+  .studio-page header > div:first-child { gap:0; }
+}
+@media (max-width:339px) {
+  .studio-page .studio-content > header { margin-inline:-7px; }
 }
 
 @keyframes aria-locate {

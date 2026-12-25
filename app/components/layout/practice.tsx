@@ -96,6 +96,7 @@ export function PracticeButton({onSearch, searching}: {searching: boolean; onSea
     aria-label={label} title={label} aria-haspopup={search ? "dialog" : undefined}
     onClick={e => search ? onSearch(e.currentTarget) : p.show(p.mode === "welcome" ? "here" : p.mode === "here" ? "guide" : "closed")}>
     <span className="aria-head" aria-hidden="true"/>
+    <span>AriA</span>
   </button>;
 }
 
