@@ -96,9 +96,9 @@ export default function DashboardPage() {
   const total = pending.reduce((n,q) => n+(parseAmount(q.amount) ?? 0),0);
   const count = [calendar,messaging,activity,quoting].filter(Boolean).length;
   const dayLink = "/agenda?giorno=" + date;
-  const grid = "grid gap-5 xl:gap-6 " + (calendar && (messaging || canReadReminders) ? "min-[900px]:grid-cols-[minmax(0,1.42fr)_minmax(325px,1fr)]" : "");
-  return <div className="space-y-5 xl:space-y-6">
-    {count > 0 && <section aria-label="Riepilogo" className={`grid rounded-[24px] bg-cocoa text-brand-ink overflow-hidden divide-brand-ink/15 [&>*]:border-brand-ink/15 ${count === 4 ? "grid-cols-2 min-[900px]:grid-cols-4 [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t min-[900px]:[&>*:nth-child(n+3)]:border-t-0 min-[900px]:divide-x" : "sm:grid-flow-col sm:auto-cols-fr sm:divide-x"}`}>
+  const grid = "grid gap-5 xl:gap-6 " + (calendar && (messaging || canReadReminders) ? "today-columns" : "");
+  return <div className="today-layout space-y-5 xl:space-y-6">
+    {count > 0 && <section aria-label="Riepilogo" className={`grid rounded-[24px] bg-cocoa text-brand-ink overflow-hidden divide-brand-ink/15 [&>*]:border-brand-ink/15 ${count === 4 ? "grid-cols-2 md:grid-cols-4 [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t md:[&>*:nth-child(n+3)]:border-t-0 md:divide-x" : "sm:grid-flow-col sm:auto-cols-fr sm:divide-x"}`}>
       {calendar && <Metric kind="agenda" title="Appuntamenti" href={`/agenda?giorno=${today}`} value={scheduled?.filter(e => e.date === today).length ?? null} caption={`${scheduled?.length} in settimana`}/>}
       {messaging && <Metric kind="chat" title="Messaggi" href="/chat?filtro=non-letti" value={messages.data ? unread : null} caption="da leggere"/>}
       {activity && <Metric kind="tasks" title={terms.tasksLabel} href="/attivita" value={tasks.data ? active.length : null} caption={`${urgent.length} ad alta priorità`}/>}
@@ -123,7 +123,7 @@ export default function DashboardPage() {
       {calendar && <section className={card}>
         <SectionTitle icon={<CalendarDays size={21}/>} title="Agenda" action="Apri agenda" href={dayLink}/>
         <div className="px-3 sm:px-6 pb-4">
-          <div className="flex items-center justify-between gap-1 py-3 border-b border-line">
+          <div className="today-week flex items-center justify-between gap-1 py-3 border-b border-line">
             <button aria-label="Settimana precedente" onClick={() => setDate(addDays(date,-7))} className="py-3 sm:px-1 rounded-lg hover:bg-ink/5"><ChevronLeft size={17}/></button>
             {days.map((day,i) => <button key={day.date} aria-label={formatLongDate(day.date)} aria-pressed={day.date===date} onClick={() => { if (day.date !== date) practice(day.date === today ? 2 : 1); setDate(day.date); setExpanded(false); }}
               className={`flex-1 max-w-[64px] py-2 grid justify-items-center rounded-[14px] ${day.date === date ? "bg-pink text-white" : day.isToday ? "ring-1 ring-pink" : "hover:bg-ink/5"}`}>
@@ -154,7 +154,7 @@ export default function DashboardPage() {
           {can(me?.permissions,"calendar:write") && <Link className="flex items-center justify-center gap-2 text-sm font-semibold py-3 border border-dashed border-line-strong hover:bg-ink/5 rounded-xl mt-3" href={dayLink+"&nuovo=1"}><Plus size={16}/>Nuovo appuntamento</Link>}
         </div>
       </section>}
-      <div className="min-w-0 space-y-5 xl:space-y-6">
+      <div className="today-side min-w-0 space-y-5 xl:space-y-6">
         {messaging && <section className={card}>
           <SectionTitle icon={<MessageCircle size={21}/>} title="Messaggi" action="Apri chat" href="/chat"/>
           <div className="px-4 sm:px-6 pb-2 divide-y divide-line">
@@ -175,7 +175,7 @@ export default function DashboardPage() {
         {canReadReminders && <RemindersCard state={reminders} compact canWrite={can(me?.permissions,"reminders:write")}/>}
       </div>
     </div>
-    <div className={`grid gap-5 xl:gap-6 ${activity && quoting ? "min-[900px]:grid-cols-2" : ""}`}>
+    <div className={`grid gap-5 xl:gap-6 ${activity && quoting ? "md:grid-cols-2" : ""}`}>
       {activity && <section className={card}>
         <SectionTitle icon={<ListChecks size={21}/>} title={terms.tasksLabel} action="Apri bacheca" href="/attivita"/>
         <div className="px-5 pb-3 divide-y divide-line"><Content state={tasks} count={active.length}>

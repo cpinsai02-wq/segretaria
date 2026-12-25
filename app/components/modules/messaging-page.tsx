@@ -127,7 +127,7 @@ export default function MessagingPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] gap-4 h-[calc(100dvh-216px)] lg:h-[calc(100dvh-165px)] min-h-[420px]">
+    <div className="chat-layout grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] gap-4 h-[calc(100dvh-216px)] lg:h-[calc(100dvh-165px)] min-h-[420px]">
       {/* Chat list */}
       <div className={`bg-surface rounded-2xl overflow-hidden flex flex-col border border-line ${
         mobileChatOpen ? "hidden md:flex" : "flex"
@@ -242,7 +242,7 @@ export default function MessagingPage() {
                 {selectedChat.initials}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-ink truncate">{selectedChat.name}</p>
+                <p data-finder="record" className="text-sm font-semibold text-ink truncate">{selectedChat.name}</p>
                 <p className="text-xs text-ink-muted">WhatsApp</p>
               </div>
               {selectedChat.ai && (
@@ -269,7 +269,7 @@ export default function MessagingPage() {
                       className={`max-w-[90%] md:max-w-[75%] [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2 text-sm
                         ${m.from === "user" ? "bg-accent text-accent-ink" : "bg-surface-muted text-ink"}`}
                     >
-                      <p>{m.text}</p>
+                      <p data-finder={"msg-"+m.id}>{m.text}</p>
                       <p className={`text-[10px] mt-1 ${m.from === "user" ? "text-accent-ink/75" : "text-ink-muted"}`}>
                         {m.time}
                       </p>
@@ -287,7 +287,7 @@ export default function MessagingPage() {
 
             {/* AI draft preview — waits for user approval before sending */}
             {pendingDraft && (
-              <div className="mx-2 sm:mx-5 mb-2 rounded-2xl border border-line bg-surface-muted p-2 sm:p-3 flex-shrink-0">
+              <div className="chat-draft mx-2 sm:mx-5 mb-2 rounded-2xl border border-line bg-surface-muted p-2 sm:p-3 flex-shrink-0">
                 <button aria-expanded={draftOpen} className="flex w-full items-center gap-2 min-h-10 px-2 font-semibold text-xs md:hidden" onClick={() => setDraftOpen(!draftOpen)}>
                   <Sparkles size={16} className="text-pink"/> Bozza AI
                   <span className="ml-auto underline underline-offset-2">{draftOpen ? "Riduci" : "Rivedi"}</span>
@@ -322,7 +322,7 @@ export default function MessagingPage() {
             )}
 
             {/* Manual reply */}
-            <form onSubmit={handleReplySubmit} className={`${pendingDraft && draftOpen ? "hidden md:flex" : "flex"} items-center gap-2 px-2 sm:px-5 py-3 border-t border-line flex-shrink-0`}>
+            <form onSubmit={handleReplySubmit} className={`chat-reply ${pendingDraft && draftOpen ? "hidden md:flex" : "flex"} items-center gap-2 px-2 sm:px-5 py-3 border-t border-line flex-shrink-0`}>
               <input
                 type="text"
                 value={replyText}

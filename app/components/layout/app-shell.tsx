@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import Sidebar from "./sidebar";
@@ -19,6 +19,39 @@ interface AppShellProps {
 
 const noopSubscribe = () => () => {};
 
+// Su iPad la tastiera può ridurre la finestra visibile senza modificare 100dvh.
+function useTabletViewport() {
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = frame.current;
+    const viewport = window.visualViewport;
+    if (!root || !viewport) return;
+    const touch = window.matchMedia("(min-width: 600px) and (any-pointer: coarse)");
+    function sync() {
+      if (!root || !viewport) return;
+      const reduced = touch.matches && viewport.scale === 1 && window.innerHeight - viewport.height > 100;
+      root.toggleAttribute("data-keyboard", reduced);
+      if (reduced) {
+        root.style.setProperty("--visible-height", viewport.height + "px");
+        root.style.setProperty("--visible-top", viewport.offsetTop + "px");
+      } else {
+        root.style.removeProperty("--visible-height");
+        root.style.removeProperty("--visible-top");
+      }
+    }
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    touch.addEventListener("change", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+      touch.removeEventListener("change", sync);
+    };
+  }, []);
+  return frame;
+}
+
 /** Data odierna in italiano, es. "Martedì, 13 ottobre 2026" (fuso del browser). */
 function formatToday(): string {
   const d = new Date();
@@ -30,6 +63,7 @@ function formatToday(): string {
 
 /** Shell comune dei group (studio / contabile): sidebar, header e titolo dalla config di navigazione. */
 export default function AppShell({ area, children }: AppShellProps) {
+  const frame = useTabletViewport();
   const pathname = usePathname();
   const router = useRouter();
   const badges = useSidebarBadges(pathname);
@@ -78,13 +112,13 @@ export default function AppShell({ area, children }: AppShellProps) {
 
   return (
     <PracticeProvider key={pathname} area={area}>
-    <div className="flex h-dvh overflow-hidden bg-background">
+    <div ref={frame} className="studio-frame flex h-dvh overflow-hidden bg-background">
 
       <Sidebar badges={badges} area={area} isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <MobileNav area={area} badges={badges} isMenuOpen={mobileMenuOpen} onOpenMenu={() => setMobileMenuOpen(true)} />
 
       <main key={pathname} className="studio-page flex-1 min-w-0 overflow-y-auto" inert={mobileMenuOpen}>
-        <div className="mx-auto max-w-[1580px] px-3.5 py-4 sm:px-7 sm:py-5 lg:py-7 xl:p-9 space-y-5 xl:space-y-6 pb-24 sm:pb-24 lg:pb-8">
+        <div className="studio-content mx-auto max-w-[1580px] px-3.5 py-4 sm:px-7 sm:py-5 lg:py-7 xl:p-9 space-y-5 xl:space-y-6 pb-24 sm:pb-24 lg:pb-8">
           <Header badges={badges} area={area} title={title} subtitle={subtitle} onMenuClick={() => setMobileMenuOpen(true)} />
 
           {/* Sync notice (ritorno OAuth) */}

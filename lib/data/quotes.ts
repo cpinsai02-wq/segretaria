@@ -1,7 +1,8 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import type { Tx } from "@/lib/db";
-import { quotes, type Quote as QuoteRow } from "@/drizzle/schema";
+import { clients, quotes, type Quote as QuoteRow } from "@/drizzle/schema";
+import { quoteClientLookup } from "@/app/lib/quote-client";
 import type { Quote, QuoteStatus } from "@/app/types/quotes";
 import type { CreateQuoteInput } from "@/app/types/api";
 import { getCalendarTimeZone } from "@/lib/calendar-sync/time";
@@ -49,13 +50,17 @@ function resolveDate(input: string | undefined): string {
   return parsed;
 }
 
-export async function listQuotes(tx: Tx, companyId: string): Promise<Quote[]> {
+export async function listQuotes(tx: Tx, companyId: string, withClients = false): Promise<Quote[]> {
   const rows = await tx
     .select()
     .from(quotes)
     .where(eq(quotes.companyId, companyId))
     .orderBy(desc(quotes.quoteDate), desc(quotes.createdAt));
-  return rows.map(toQuote);
+  if (!withClients || !rows.length) return rows.map(toQuote);
+  const contacts = await tx.select({id:clients.id, code:clients.code, name:clients.name})
+    .from(clients).where(eq(clients.companyId, companyId));
+  const lookup = quoteClientLookup(contacts);
+  return rows.map(row => ({...toQuote(row), clientCode:lookup(row)}));
 }
 
 export async function createQuote(tx: Tx, companyId: string, input: CreateQuoteInput): Promise<Quote> {

@@ -201,7 +201,7 @@ export default function MaintenancePage() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="task-columns grid grid-cols-1 md:grid-cols-3 gap-4">
           {BOARD_COLUMNS.map(meta => {
             const filtered = visible.filter(t => t.columnId === meta.id).sort((a,b) => a.position - b.position);
             return (

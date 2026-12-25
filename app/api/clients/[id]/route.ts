@@ -7,13 +7,18 @@ import { parseClientCode, parseUpdateClientInput, readJsonObject } from "@/lib/v
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const code = parseClientCode((await params).id);
+    const printOnly = new URL(request.url).searchParams.get("stampa") === "1";
     const client = await withPermission("clients:read", (tx, { companyId, permissions }) =>
-      getClient(tx, companyId, code, can(permissions, "sensitive:read")),
+      getClient(tx, companyId, code, !printOnly && can(permissions, "sensitive:read")),
     );
     if (!client) throw new NotFoundError("Cliente non trovato");
+    if (printOnly) {
+      const {id,name,dateOfBirth,address,fiscalCode,phone,email} = client;
+      return apiOk({id,name,dateOfBirth,address,fiscalCode,phone,email});
+    }
     return apiOk(client);
   } catch (err) {
     return handleApiError(err);

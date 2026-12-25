@@ -1,13 +1,16 @@
 import { apiOk, handleApiError } from "@/lib/api";
 import { createQuote, listQuotes } from "@/lib/data/quotes";
 import { withPermission } from "@/lib/db";
+import { can } from "@/lib/auth/permissions";
 import { parseQuoteInput, readJsonObject } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    return apiOk(await withPermission("quotes:read", (tx, { companyId }) => listQuotes(tx, companyId)));
+    const withClients = new URL(request.url).searchParams.get("anagrafica") === "1";
+    return apiOk(await withPermission("quotes:read", (tx, { companyId, permissions }) =>
+      listQuotes(tx, companyId, withClients && can(permissions,"clients:read"))));
   } catch (err) {
     return handleApiError(err);
   }

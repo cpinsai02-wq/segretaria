@@ -3,6 +3,8 @@ export type QuoteStatus = "pending_ai" | "quote_sent" | "approved" | "declined";
 export interface Quote {
   id: string;
   client: string;
+  /** Codice anagrafico verificato, solo per chi può leggere i clienti. */
+  clientCode?: string;
   type: string;
   date: string;
   status: QuoteStatus;

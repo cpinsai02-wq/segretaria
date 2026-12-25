@@ -440,7 +440,7 @@ export default function CalendarPage() {
               <button aria-label="Successivo" className="size-11 grid place-items-center border border-line rounded-xl shrink-0 hover:bg-surface-muted" onClick={() => shiftDate(1)}><ChevronRight size={18}/></button>
             </div>
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex flex-1 max-xl:basis-full xl:max-w-sm gap-1 bg-surface-muted border border-line rounded-xl p-1">
+              <div className="calendar-views flex flex-1 max-xl:basis-full xl:max-w-sm gap-1 bg-surface-muted border border-line rounded-xl p-1">
                 {([["Day", "Giorno"], ["Week", "Settimana"], ["Month", "Mese"]] as const).map(([v, label]) => (
                   <button key={v} aria-pressed={view === v}
                     onClick={() => setView(v)}
@@ -464,7 +464,7 @@ export default function CalendarPage() {
                 const active = statusFilter === key;
                 return (
                   <button key={key} type="button" aria-pressed={active}
-                    onClick={() => filterBy(active ? null : key)}
+                    data-finder={state.label} onClick={() => filterBy(active ? null : key)}
                     className="flex min-h-10 items-center justify-center gap-1 sm:gap-2 px-1 min-[365px]:px-2 sm:px-3 rounded-xl hover:bg-surface-muted aria-pressed:bg-white aria-pressed:shadow-sm"
                     style={active ? { boxShadow: `inset 0 0 0 2px ${state.color}` } : undefined}>
                     {active ? <CheckCircle2 size={12} color={state.color} aria-hidden="true"/> :
@@ -519,15 +519,15 @@ export default function CalendarPage() {
                             {cell.dateNum}
                           </span>
                           {cellEvents.length > 0 && <span className="sm:hidden mx-auto bg-surface-muted rounded-full px-1.5 text-[11px] font-semibold">{cellEvents.length}</span>}
-                          <div className="hidden sm:flex w-full flex-col gap-1">
+                          <div className="calendar-month-events hidden sm:flex w-full flex-col gap-1">
                             {cellEvents.slice(0, 2).map(ev => (
                               <span
                                 key={ev.id}
                                 onClick={e => { e.stopPropagation(); setSelectedEventId(ev.id); }}
-                                className="text-[11px] leading-tight px-1 py-1 bg-white rounded border-l-[3px] truncate font-semibold"
+                                className="month-entry text-[11px] leading-tight px-1 py-1 bg-white rounded border-l-[3px] truncate font-semibold"
                                 style={{ borderColor: statusOf(ev).color }}
                               >
-                                <span className="sr-only">{statusOf(ev).label} </span>{ev.time} {ev.title}
+                                <span className="sr-only">{statusOf(ev).label} </span><span>{ev.time}</span> {ev.title}
                               </span>
                             ))}
                             {cellEvents.length > 2 && (
@@ -543,7 +543,7 @@ export default function CalendarPage() {
 
               {/* Week view */}
               {view === "Week" && (
-                <div className="grid md:grid-cols-7">
+                <div className="calendar-week grid md:grid-cols-7">
                   {weekCells.map((cell, i) => (
                     <div key={cell.date} className="min-w-0 p-3 md:p-1.5 grid grid-cols-[48px_minmax(0,1fr)] md:flex md:flex-col gap-1.5 border-b md:border-r border-line last:border-r-0 md:min-h-[220px]">
                       <div className="text-center mb-1">
@@ -605,7 +605,7 @@ export default function CalendarPage() {
       </div>
 
       {/* ── Sidebar column ── */}
-      <div className="flex flex-col gap-4 min-w-0">
+      <div className="calendar-side flex flex-col gap-4 min-w-0">
         {/* Sync status */}
         <div className="bg-surface rounded-2xl border border-line p-4">
           <div className="flex items-center justify-between mb-3">
@@ -924,7 +924,7 @@ function EventDetail({ event, deleting, onDelete, onStatus }: { onStatus: (value
   return (
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-1.5 mb-0.5">
-        <p className="text-sm font-semibold text-ink">{event.title}</p>
+        <p data-finder="record" className="text-sm font-semibold text-ink">{event.title}</p>
         {event.isAiGenerated && (
           <span className="flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800">
             <Bot size={8} /> Prenotato da IA
