@@ -46,6 +46,8 @@ export interface CalendarEventData {
 }
 
 export interface ReminderData {
+  /** Giorno del promemoria nel fuso dello studio. */
+  date?: string;
   id: string;
   text: string;
   time: string;

@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   XCircle,
   RefreshCw,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Trash2,
@@ -111,6 +112,98 @@ function subscribeViewport(change: () => void) {
   return () => match.removeEventListener("change", change);
 }
 
+const months = Array.from({ length: 12 }, (_, i) =>
+  new Date(2000, i, 1).toLocaleDateString("it-IT", { month: "long" })
+);
+
+function DayPicker({ value, opener, onClose, onPick }: {
+  value: string;
+  opener: HTMLButtonElement;
+  onClose: () => void;
+  onPick: (date: string) => void;
+}) {
+  const practice = usePractice();
+  const [cursor, setCursor] = useState(value);
+  const current = parseISODate(cursor);
+  const year = current.getFullYear();
+  const month = current.getMonth();
+  const today = toISODate(new Date());
+  const cells = buildMonthGrid(year, month, today);
+  const panel = useRef<HTMLDivElement>(null);
+  const arrow = "grid size-9 shrink-0 place-items-center hover:text-pink";
+  const field = "absolute inset-0 w-full cursor-pointer opacity-0";
+
+  useEffect(() => {
+    const popup = panel.current!;
+    const dismissOutside = (event: Event) => {
+      if (event.target instanceof Node && !popup.contains(event.target) && !opener.contains(event.target)) onClose();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+        opener.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [opener, onClose]);
+
+  useEffect(() => {
+    panel.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [month, year]);
+
+  return (
+    <div ref={panel} role="dialog" aria-label="Scegli una data"
+      className="absolute z-20 top-full mt-1.5 left-1/2 -translate-x-1/2 w-[296px] max-w-full scroll-mb-20 lg:scroll-mb-3 rounded-[18px] border border-line bg-surface/95 backdrop-blur-xl px-2.5 pt-1.5 pb-2.5 shadow-[0_8px_28px_#4b2d2021] origin-top transition-[opacity,translate] duration-150 starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-none">
+      <div className="flex items-center justify-between text-[13px] font-bold">
+        <button type="button" className={arrow} aria-label="Mese precedente" onClick={() => setCursor(addMonths(cursor, -1))}>
+          <ChevronLeft size={16}/>
+        </button>
+        <label className="relative flex h-9 items-center gap-1 capitalize hover:text-pink focus-within:underline">
+          {months[month]}<ChevronDown size={12} aria-hidden="true"/>
+          <select aria-label="Mese" className={field} value={month}
+            onChange={e => setCursor(addMonths(cursor, Number(e.target.value) - month))}>
+            {months.map((label, i) => <option key={label} value={i}>{label}</option>)}
+          </select>
+        </label>
+        <label className="relative flex h-9 items-center gap-1 hover:text-pink focus-within:underline">
+          {year}<ChevronDown size={12} aria-hidden="true"/>
+          <select aria-label="Anno" className={field} value={year}
+            onChange={e => setCursor(addMonths(cursor, 12 * (Number(e.target.value) - year)))}>
+            {Array.from({ length: 41 }, (_, i) => year + i - 20).map(y => <option key={y}>{y}</option>)}
+          </select>
+        </label>
+        <button type="button" className="h-9 text-xs text-[#b4296c] hover:underline" onClick={() => onPick(today)}>Oggi</button>
+        <button type="button" className={arrow} aria-label="Mese successivo" onClick={() => setCursor(addMonths(cursor, 1))}>
+          <ChevronRight size={16}/>
+        </button>
+      </div>
+      <div {...practice.mark("pick")} role="group" aria-label={formatMonthLabel(cursor)}>
+        <div className="grid grid-cols-7 text-center">
+          {DAYS_OF_WEEK.map(d => <span key={d} className="py-1 text-[10px] font-semibold text-ink-muted">{d}</span>)}
+          {cells.map(cell => (
+            <button key={cell.date} type="button" aria-label={formatLongDate(cell.date)}
+              aria-pressed={cell.date === value} aria-current={cell.isToday ? "date" : undefined}
+              onClick={() => onPick(cell.date)}
+              className={`relative h-[34px] text-[13px] tabular-nums hover:text-pink focus-visible:-outline-offset-2 ${cell.date === value
+                ? "font-extrabold text-[#b4296c] underline decoration-pink decoration-2 underline-offset-4"
+                : cell.inMonth ? "font-semibold" : "text-ink/50"}`}>
+              {cell.dateNum}
+              {cell.isToday && cell.date !== value && <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 size-1 rounded-full bg-pink"/>}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function CalendarPage() {
   const practice = usePractice();
   const params = useSearchParams();
@@ -128,6 +221,8 @@ export default function CalendarPage() {
   const [statusFilter, setStatusFilter] = useState<AppointmentStatus | null>(null);
   const [saved, setSaved] = useState<CalendarEventData | null>(null);
   const [selectedDate, setSelectedDate] = useState(() => validDay ? day : toISODate(new Date()));
+  const [dateOpener, setDateOpener] = useState<HTMLButtonElement | null>(null);
+  const closePicker = useCallback(() => setDateOpener(null), []);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(params.get("id"));
   const [showAddModal, setShowAddModal] = useState(params.has("nuovo"));
   const [form, setForm] = useState<EventForm>(() => emptyForm(selectedDate));
@@ -163,7 +258,7 @@ export default function CalendarPage() {
     : allEvents;
 
   function filterBy(status: AppointmentStatus | null) {
-    practice(status ? 1 : 2);
+    practice.complete(status ? "status" : "reset");
     setStatusFilter(status);
     setSelectedEventId(null);
   }
@@ -427,29 +522,46 @@ export default function CalendarPage() {
           <button aria-label="Chiudi conferma" onClick={() => setSaved(null)} className="p-2"><X size={15}/></button>
         </div>}
         {/* Calendar card */}
-        <div className="bg-surface rounded-2xl overflow-hidden flex flex-col border border-line">
+        <div className={`bg-surface rounded-2xl flex flex-col border border-line ${dateOpener ? "" : "overflow-hidden"}`}>
           <div className="border-b border-line p-3 sm:p-4 space-y-3">
-            <div className="flex items-center gap-2 justify-between">
+            <div className="relative flex items-center gap-2 justify-between">
               <button aria-label="Precedente" className="size-11 grid place-items-center border border-line rounded-xl shrink-0 hover:bg-surface-muted" onClick={() => shiftDate(-1)}><ChevronLeft size={18}/></button>
               <h2 aria-live="polite" className="text-center text-lg sm:text-xl font-bold leading-tight text-balance">
-                {view === "Day" ? <>
-                  <span className="text-[22px] sm:text-2xl">{headerLabel.split(" ")[0]}</span>{" "}
-                  <span className="block min-[500px]:inline text-[14px] min-[500px]:text-lg font-semibold whitespace-nowrap">{headerLabel.slice(headerLabel.indexOf(" ") + 1)}</span>
-                </> : headerLabel}
+                {view === "Day" ? (
+                  <button {...practice.click("date")} data-guide-return={practice.target === "pick" ? "Tocca di nuovo la data per riaprire il calendario." : undefined} type="button" aria-haspopup="dialog" aria-expanded={!!dateOpener}
+                    aria-label={`Cambia data, ${headerLabel}`} onClick={e => setDateOpener(dateOpener ? null : e.currentTarget)}
+                    className="inline-flex min-h-11 items-center justify-center gap-1 sm:px-2">
+                    <span>
+                      <span className="text-[22px] sm:text-2xl">{headerLabel.split(" ")[0]}</span>{" "}
+                      <span className="block min-[500px]:inline text-[14px] min-[500px]:text-lg font-semibold">{headerLabel.slice(headerLabel.indexOf(" ") + 1)}</span>
+                    </span>
+                    <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-pink transition-transform ${dateOpener ? "rotate-180" : ""}`}/>
+                  </button>
+                ) : headerLabel}
               </h2>
+              {dateOpener && (
+                <DayPicker value={selectedDate} opener={dateOpener} onClose={closePicker}
+                  onPick={date => {
+                    practice.complete("pick");
+                    openDay(date);
+                    closePicker();
+                    dateOpener.focus({ preventScroll: true });
+                  }}/>
+              )}
               <button aria-label="Successivo" className="size-11 grid place-items-center border border-line rounded-xl shrink-0 hover:bg-surface-muted" onClick={() => shiftDate(1)}><ChevronRight size={18}/></button>
             </div>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex flex-1 max-xl:basis-full xl:max-w-sm gap-1 bg-surface-muted border border-line rounded-xl p-1">
                 {([["Day", "Giorno"], ["Week", "Settimana"], ["Month", "Mese"]] as const).map(([v, label]) => (
-                  <button key={v} aria-pressed={view === v}
+                  <button {...practice.click(v)} key={v}
+                    data-guide-return={v === "Day" && (practice.target === "date" || practice.target === "pick") && view !== "Day" ? "Tocca «Giorno» per ritrovare il calendario." : undefined} aria-pressed={view === v}
                     onClick={() => setView(v)}
                     className={`flex-1 min-h-10 px-2 rounded-lg text-xs font-semibold ${view === v ? "bg-accent text-white" : "text-ink-muted hover:bg-line"}`}>
                     {label}
                   </button>
                 ))}
               </div>
-              <button className="px-1 sm:px-3 min-h-11 text-xs font-bold rounded-xl hover:bg-surface-muted" onClick={() => {setSelectedDate(todayISO); setView("Day");}}>Oggi</button>
+              <button {...practice.click("current")} className="px-1 sm:px-3 min-h-11 text-xs font-bold rounded-xl hover:bg-surface-muted" onClick={() => {setSelectedDate(todayISO); setView("Day");}}>Oggi</button>
               {canReadReminders && <button className="xl:hidden text-xs font-semibold min-h-11 px-1" onClick={() => document.getElementById("promemoria")?.focus()}>
                 Promemoria · {activeReminders.length}
               </button>}
@@ -457,7 +569,7 @@ export default function CalendarPage() {
                 <Plus size={16}/> <span>Nuovo<span className="hidden min-[470px]:inline"> appuntamento</span></span>
               </button>}
             </div>
-            <div role="group" aria-label="Filtra appuntamenti per stato"
+            <div {...practice.mark("status")} role="group" aria-label="Filtra appuntamenti per stato"
               className="flex flex-wrap justify-center gap-0.5 sm:gap-2 -my-1 text-[11px] min-[380px]:text-xs font-semibold">
               {(Object.keys(appointmentStates) as AppointmentStatus[]).map(key => {
                 const state = appointmentStates[key];
@@ -478,7 +590,7 @@ export default function CalendarPage() {
               <div className="flex items-center justify-center flex-wrap gap-x-3 text-xs -mt-1">
                 <span role="status">{events.length === 0 ? "Nessun risultato" :
                   events.length === 1 ? "1 appuntamento" : events.length + " appuntamenti"}</span>
-                <button onClick={() => filterBy(null)} className="font-semibold underline underline-offset-2 min-h-10 px-1">Mostra tutti</button>
+                <button {...practice.mark("reset")} onClick={() => filterBy(null)} className="font-semibold underline underline-offset-2 min-h-10 px-1">Mostra tutti</button>
               </div>
             )}
             {(eventsHook.loading || syncing) && <span role="status" className="text-xs text-ink-muted">Aggiornamento…</span>}

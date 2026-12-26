@@ -134,7 +134,7 @@ export default function InventoryPage() {
             <label htmlFor="inv-search" className="block text-xs font-bold text-ink mb-1">Cerca</label>
             <Search size={14} className="absolute left-3 bottom-2.5 text-ink-muted pointer-events-none" aria-hidden="true" />
             <input
-              id="inv-search"
+              {...practice.search} id="inv-search"
               type="text"
               value={searchText}
               onChange={e => setSearchText(e.target.value)}
@@ -182,11 +182,11 @@ export default function InventoryPage() {
         </div>
 
         <div className="px-4 py-3 border-b border-line flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-ink">
-          <label data-finder="below" className="flex items-center gap-2 cursor-pointer">
+          <label {...practice.mark("below", "stock")} data-finder="below" className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={filters.belowReorder}
-              onChange={e => { patch({ belowReorder: e.target.checked }); practice(e.target.checked ? 1 : 2); }}
+              onChange={e => { patch({ belowReorder: e.target.checked }); practice.complete(e.target.checked ? "below" : "stock"); }}
               className="w-4 h-4 rounded border-line-strong accent-accent"
             />
             Solo sotto scorta

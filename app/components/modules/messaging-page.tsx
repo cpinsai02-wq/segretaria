@@ -5,7 +5,7 @@ import { usePractice } from "../layout/practice";
 import { useSearchParams } from "next/navigation";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Bot, Search, Send, Check, X, Sparkles, ArrowLeft, LoaderCircle } from "lucide-react";
+import { Bot, Search, Send, Check, X, Sparkles, ChevronDown, ArrowLeft, LoaderCircle } from "lucide-react";
 import { apiFetch } from "@/app/lib/api-client";
 import { useApiData } from "@/app/hooks/use-api-data";
 import { useTerms } from "@/app/hooks/use-terms";
@@ -135,7 +135,7 @@ export default function MessagingPage() {
         <div className="px-4 py-4 border-b border-line">
           <h2 className="text-sm font-semibold text-ink">Conversazioni</h2>
 
-          <div className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-sm bg-surface-muted border border-line focus-within:border-accent transition-colors">
+          <div {...practice.search} className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-sm bg-surface-muted border border-line focus-within:border-accent transition-colors">
             <Search size={13} className="text-ink-muted flex-shrink-0" />
             <input
               type="text"
@@ -153,7 +153,8 @@ export default function MessagingPage() {
             <button
               key={t}
               aria-pressed={tab === t}
-              onClick={() => {setTab(t); if (t === "Non lette") practice(1); if (t === "Tutte") practice(2);}}
+              {...practice.click(t)}
+              onClick={() => setTab(t)}
               className={`flex-1 px-1 min-h-10 rounded-xl text-xs font-semibold transition-colors
                 ${tab === t
                   ? "bg-accent text-accent-ink"
@@ -176,7 +177,7 @@ export default function MessagingPage() {
             </div>
           ) : filteredChats.length === 0 ? (
             <p className="px-4 py-6 text-xs text-center text-ink-muted">{tab === "Non lette" && !query ? "Nessun messaggio da leggere." : "Nessuna conversazione trovata."}
-              {(tab !== "Tutte" || query) && <button className="block mx-auto mt-3 underline font-semibold py-2" onClick={() => {setTab("Tutte");setSearch("");practice(2);}}>Mostra tutte</button>}</p>
+              {(tab !== "Tutte" || query) && <button className="block mx-auto mt-3 underline font-semibold py-2" onClick={() => {setTab("Tutte");setSearch("");practice.complete("Tutte");practice.complete("clear");}}>Mostra tutte</button>}</p>
           ) : (
             filteredChats.map(chat => {
               const active = chat.id === selectedId;
@@ -220,40 +221,42 @@ export default function MessagingPage() {
       </div>
 
       {/* Conversation */}
-      <div className={`bg-surface rounded-2xl overflow-hidden flex flex-col border border-line ${
+      <div className={`overflow-hidden min-w-0 flex-col border border-line ${selectedChat
+        ? "isolate rounded-[22px] bg-[radial-gradient(ellipse_at_100%_100%,#fbe1ed,transparent_50%),linear-gradient(145deg,#f8eddf,#fcfaf5_48%,#faf4ed)] shadow-[inset_0_1px_1px_#fffe,0_5px_18px_#4b2d2008]"
+        : "rounded-2xl bg-surface"} ${
         !mobileChatOpen ? "hidden md:flex" : "flex"
       }`}>
         {selectedChat ? (
           <>
-            <div className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-5 py-3 sm:py-4 border-b border-line">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3 pl-2 pr-3 md:px-4 py-2.5 bg-white/50 backdrop-blur-xl shadow-[inset_0_1px_0_#fffd,0_1px_0_#4b2d2012]">
               {/* Back button on mobile */}
               <button
                 onClick={() => setMobileChatOpen(false)}
-                className="md:hidden p-1.5 rounded-lg text-ink-muted hover:bg-surface-muted mr-1"
-                aria-label="Torna alle chat"
+                className="md:hidden grid place-items-center size-10 shrink-0 rounded-[13px] border border-line bg-white/60 shadow-[inset_0_1px_0_white,0_2px_4px_#4b2d2008] hover:bg-white"
+                data-guide-return="Usa la freccia per tornare alle conversazioni." aria-label="Torna alle chat"
               >
-                <ArrowLeft size={16} />
+                <ArrowLeft size={18} />
               </button>
 
               <div
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold text-white [background-color:var(--avatar-color)]"
+                className="size-9 rounded-full shadow-[inset_0_2px_3px_#ffffff59,0_0_0_2px_#fffd] flex-shrink-0 flex items-center justify-center text-xs font-bold text-white [background-color:var(--avatar-color)]"
                 style={{ ["--avatar-color" as string]: selectedChat.color }}
               >
                 {selectedChat.initials}
               </div>
               <div className="flex-1 min-w-0">
-                <p data-finder="record" className="text-sm font-semibold text-ink truncate">{selectedChat.name}</p>
-                <p className="text-xs text-ink-muted">WhatsApp</p>
+                <p data-finder="record" className="text-sm font-bold text-ink truncate">{selectedChat.name}</p>
+                <p className="text-[11px] text-ink-muted">WhatsApp</p>
               </div>
               {selectedChat.ai && (
-                <span className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="hidden sm:inline">Assistente</span> AI Attivo
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/15" />
+                  AI attivo
                 </span>
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4 sm:py-5 space-y-3">
               {messagesHook.loading ? (
                 <div className="space-y-3">
                   <Skeleton className="h-12 w-2/3" />
@@ -266,12 +269,14 @@ export default function MessagingPage() {
                 messages.filter(m => m.from !== "ai-draft").map(m => (
                   <div key={m.id} className={`flex ${m.from === "user" ? "justify-end" : "justify-start"}`}>
                     <div
-                      className={`max-w-[90%] md:max-w-[75%] [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2 text-sm
-                        ${m.from === "user" ? "bg-accent text-accent-ink" : "bg-surface-muted text-ink"}`}
+                      className={`max-w-[91%] sm:max-w-[80%] lg:max-w-[72%] [overflow-wrap:anywhere] rounded-[18px] px-3.5 py-2.5 text-sm leading-relaxed shadow-[inset_0_1px_0_#ffffff80,0_2px_6px_#4b2d200a]
+                        ${m.from === "user" ? "rounded-br-md bg-[#bc306f] text-white" : "rounded-bl-md bg-white/80 ring-1 ring-ink/5 text-ink"}`}
                     >
-                      <p data-finder={"msg-" + m.id}>{m.text}</p>
-                      <p className={`text-[10px] mt-1 ${m.from === "user" ? "text-accent-ink/75" : "text-ink-muted"}`}>
-                        {m.time}
+                      <p className="flow-root">
+                        <span data-finder={"msg-" + m.id} className="whitespace-pre-wrap">{m.text}</span>
+                        <span className={`float-right ml-3 mt-1.5 text-[10px] tabular-nums ${m.from === "user" ? "text-white/90" : "text-ink-muted"}`}>
+                          {m.time}
+                        </span>
                       </p>
                     </div>
                   </div>
@@ -287,32 +292,36 @@ export default function MessagingPage() {
 
             {/* AI draft preview — waits for user approval before sending */}
             {pendingDraft && (
-              <div className="mx-2 sm:mx-5 mb-2 rounded-2xl border border-line bg-surface-muted p-2 sm:p-3 flex-shrink-0">
-                <button aria-expanded={draftOpen} className="flex w-full items-center gap-2 min-h-10 px-2 font-semibold text-xs md:hidden" onClick={() => setDraftOpen(!draftOpen)}>
+              <div className="mx-2.5 sm:mx-4 mb-2 rounded-[18px] bg-white/50 ring-1 ring-ink/10 shadow-[inset_0_1px_0_#fffe] backdrop-blur-xl shrink-0">
+                <button aria-expanded={draftOpen} className="flex w-full items-center gap-2 min-h-11 px-3.5 rounded-[18px] font-semibold text-xs md:hidden hover:bg-white/40" onClick={() => setDraftOpen(!draftOpen)}>
                   <Sparkles size={16} className="text-pink"/> Bozza AI
-                  <span className="ml-auto underline underline-offset-2">{draftOpen ? "Riduci" : "Rivedi"}</span>
+                  <span className="ml-auto text-ink-muted">{draftOpen ? "Riduci" : "Rivedi"}</span>
+                  <ChevronDown size={16} className={draftOpen ? "rotate-180" : ""} />
                 </button>
-                <div className={draftOpen ? "block" : "hidden md:block"}>
-                <p className="mb-2 text-xs font-semibold text-ink-muted"><span className="max-md:hidden">Bozza AI · </span>Controlla il testo prima di inviare</p>
+                <div className={`px-3 pb-3 md:pt-3 ${draftOpen ? "block" : "hidden md:block"}`}>
+                <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+                  <span className="hidden md:flex items-center gap-2 font-semibold text-ink"><Sparkles size={16} className="text-pink"/>Bozza AI</span>
+                  Controlla il testo prima di inviare
+                </p>
                 <textarea
                   aria-label="Bozza AI modificabile"
                   value={draftText ?? pendingDraft.text}
                   onChange={e => setDraftText(e.target.value)}
                   rows={3}
-                  className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent resize-none"
+                  className="block w-full rounded-xl ring-1 ring-ink/10 bg-white/70 px-3 py-2 text-sm text-ink outline-none focus:ring-2 focus:ring-pink resize-none"
                 />
                 <div className="flex flex-wrap items-center justify-end gap-2 mt-2">
                   <button
                     onClick={discardDraft}
                     disabled={sending}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-ink-muted bg-surface border border-line hover:bg-surface-muted transition-colors disabled:opacity-60"
+                    className="flex items-center gap-1 px-3 min-h-11 rounded-[13px] text-xs font-semibold text-ink-muted bg-white/60 border border-line hover:bg-white transition-colors disabled:opacity-60"
                   >
                     <X size={13} /> Scarta
                   </button>
                   <button
                     onClick={approveDraft}
                     disabled={sending || !(draftText ?? pendingDraft.text).trim()}
-                    className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-accent-ink bg-accent hover:bg-accent-hover transition-colors disabled:opacity-60"
+                    className="flex items-center gap-1 px-3 min-h-11 rounded-[13px] text-xs font-semibold text-white bg-[#bc306f] hover:brightness-95 transition-colors disabled:opacity-60"
                   >
                     {sending ? <LoaderCircle size={13} className="animate-spin" /> : <Check size={13} />} Approva e invia
                   </button>
@@ -322,22 +331,22 @@ export default function MessagingPage() {
             )}
 
             {/* Manual reply */}
-            <form onSubmit={handleReplySubmit} className={`${pendingDraft && draftOpen ? "hidden md:flex" : "flex"} items-center gap-2 px-2 sm:px-5 py-3 border-t border-line flex-shrink-0`}>
+            <form onSubmit={handleReplySubmit} className={`${pendingDraft && draftOpen ? "hidden md:flex" : "flex"} items-center gap-1 mx-2.5 sm:mx-4 mb-2.5 sm:mb-4 p-1 rounded-[20px] border border-line bg-white/70 backdrop-blur-xl shadow-[inset_0_1px_1px_white,0_3px_10px_#4b2d200a] focus-within:ring-2 focus-within:ring-pink/50 shrink-0`}>
               <input
                 type="text"
                 value={replyText}
                 onChange={e => setReplyText(e.target.value)}
                 placeholder="Scrivi un messaggio…"
                 aria-label="Scrivi un messaggio"
-                className="flex-1 min-w-0 rounded-xl px-3.5 py-2 text-sm text-ink bg-surface-muted border border-line outline-none focus:border-accent transition-colors"
+                className="flex-1 min-w-0 pl-3 py-2 text-sm text-ink bg-transparent placeholder:text-ink/65 outline-none"
               />
               <button
                 type="submit"
                 disabled={sending || !replyText.trim()}
                 aria-label="Invia"
-                className="p-2.5 rounded-xl text-accent-ink bg-accent hover:bg-accent-hover transition-colors flex-shrink-0 disabled:opacity-50"
+                className="size-11 grid place-items-center rounded-[15px] text-white enabled:bg-pink shadow-[inset_0_2px_3px_#ffffff50,0_2px_4px_#e04a9520] enabled:hover:brightness-95 shrink-0 disabled:bg-pink/15 disabled:text-[#ae2866] disabled:shadow-none"
               >
-                {sending ? <LoaderCircle size={15} className="animate-spin" /> : <Send size={15} />}
+                {sending ? <LoaderCircle size={15} className="animate-spin" /> : <Send size={18} />}
               </button>
             </form>
           </>

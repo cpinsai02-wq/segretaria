@@ -46,7 +46,7 @@ export default function AccountantSummaryPage() {
     <div className="space-y-5">
       <div role="group" aria-label={quotePlural} className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
         {groups.map(({label, items, Icon}) => <button key={label} data-finder={label} aria-pressed={filter === label}
-          onClick={() => { setFilter(label); if (label === "Accettati") practice(1); if (label === "Totale") practice(2); }}
+          {...practice.click(label)} onClick={() => setFilter(label)}
           className={`text-left border rounded-2xl p-4 ${filter === label ? "bg-cocoa text-brand-ink border-cocoa" : "bg-surface border-line hover:border-line-strong"}`}>
           <span className="flex items-center gap-1.5 font-semibold text-xs"><Icon size={16} className={filter === label ? "text-blush" : "text-pink"}/>{label} · {items.length}</span>
           <span className="block mt-2 text-xl font-bold tracking-tight">{formatEuro(sumOf(items))}</span>

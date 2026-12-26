@@ -131,6 +131,21 @@ main form :is(input,textarea,select).border:focus {
 :is(button,a).bg-accent svg { color: currentColor; }
 .fixed.inset-0.backdrop-blur-xs > .bg-surface { max-height: 90dvh; overflow-y: auto; }
 
+/* Solo la tendina della campanella scende dal bordo superiore. */
+.studio-page header[data-panel="alerts"] > .fixed.inset-0 {
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-page header[data-panel="alerts"] > .fixed.inset-0 > [role="dialog"] {
+    animation: notifications-down .24s cubic-bezier(.2,.8,.25,1);
+  }
+  @keyframes notifications-down {
+    from { transform: translateY(calc(-100% - 1rem)); }
+    to { transform: translateY(0); }
+  }
+}
+
 /* Le due coppie di pulsanti lasciano lo stesso spazio ai lati del marchio. */
 header .brand-lockup { font-size: clamp(1.125rem, calc(10vw - .875rem), 1.6875rem); }
 @media (max-width: 639px) {
@@ -219,6 +234,11 @@ header .brand-lockup { font-size: clamp(1.125rem, calc(10vw - .875rem), 1.6875re
     padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));
     border-radius:1.5rem 1.5rem 0 0;
   }
+  .studio-page header[data-panel="alerts"] > .fixed.inset-0 > [role="dialog"] {
+    max-height: calc(100dvh - max(1rem,env(safe-area-inset-bottom)));
+    padding: calc(1rem + env(safe-area-inset-top)) 1rem 1rem;
+    border-radius: 0 0 1.5rem 1.5rem;
+  }
   .studio-page [role="dialog"] > div:last-child:has(> button[type=submit]),
   .studio-page [role="dialog"][aria-label="Nuovo appuntamento"] > div:last-child {
     position:sticky;
@@ -263,4 +283,98 @@ header .brand-lockup { font-size: clamp(1.125rem, calc(10vw - .875rem), 1.6875re
   .settings-group button:not([role=switch]) { min-height:40px; }
   .studio-page [role="dialog"] { overflow-wrap:anywhere; }
   .studio-page .quote-detail button { min-height:44px; }
+}
+
+/* AriA · vetro satinato dei quattro comandi */
+.aria-glass {
+  --glass-tint: rgb(255 252 245 / .54);
+  --glass-shade: rgb(99 62 37 / .12);
+  background:
+    radial-gradient(110% 100% at 12% -20%, #ffffffde, transparent 70%),
+    linear-gradient(155deg, #ffffff35, transparent 48%, #ffffff4d),
+    var(--glass-tint);
+  border: 1px solid #ffffffb8;
+  box-shadow:
+    inset 0 1px 1px #fff, inset 0 -2px 3px var(--glass-shade),
+    0 0 0 1px var(--glass-shade), 0 3px 8px var(--glass-shade);
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  backdrop-filter: blur(14px) saturate(155%);
+  transition: filter .16s, scale .16s;
+}
+.aria-glass-rose {
+  --glass-tint: rgb(247 129 188 / .78);
+  --glass-shade: rgb(181 37 108 / .17);
+}
+.aria-glass-sand {
+  --glass-tint: rgb(227 188 155 / .6);
+}
+@media (hover:hover) {
+  .aria-glass:hover { filter: brightness(1.035) saturate(1.12); }
+}
+.aria-glass:active { scale: .97; }
+.aria-briefing-portrait {
+  position: relative;
+}
+.aria-briefing-portrait::before,
+.aria-briefing-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.aria-briefing-portrait::before {
+  inset: -10px;
+  background: radial-gradient(ellipse closest-side, var(--pink) 8%, #ef71aaab 52%, transparent 100%);
+}
+.aria-briefing-portrait::after {
+  background: url(/aria/felice.webp) center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #82204445);
+}
+.aria-briefing-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(490px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 26px;
+  color: var(--ink);
+  border: 1px solid #ffffffba;
+  background:
+    radial-gradient(ellipse at 98% 0%, #ffc0d949, transparent 50%),
+    linear-gradient(140deg, #fff4e8eb, #edd5bfdb 58%, #e6c6abeb);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  backdrop-filter: blur(28px) saturate(140%);
+  box-shadow: inset 0 1px 2px #fff, inset 0 -3px 7px #935c3124, 0 20px 60px #32150435;
+}
+.aria-briefing-dialog::backdrop {
+  background: rgb(46 26 19 / .24);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.aria-briefing-dialog details { background-color: #fffaf59c; }
+.aria-briefing-dialog ul { max-height: 42dvh; scrollbar-width: thin; }
+@media (prefers-reduced-motion: no-preference) {
+  .aria-briefing-dialog[open] { animation: briefing-open .2s ease-out; }
+  @keyframes briefing-open {
+    from { opacity: 0; transform: translateY(8px) scale(.98); }
+  }
+}
+
+/* Un solo comando alla volta. Il bordo resta visibile fino all’azione richiesta. */
+@media screen {
+  .studio-page:where(:has(#aria-guide):not(:has(header[data-panel]))) :is([data-aria-current], [data-aria-back]),
+  .studio-page:has(#aria-guide) header[data-panel="alerts"]:has([data-aria-current="alerts"]) button[aria-label="Chiudi"] {
+    outline: 2px solid var(--pink);
+    outline-offset: 2px;
+    border-radius: 12px;
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 6px #e04a951f, 0 3px 15px #e04a9533;
+  }
+  .studio-page:has(#aria-guide) [data-aria-current]:is(:focus-visible, :has(:focus-visible)) {
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  .studio-page:has(#aria-guide) [data-aria-current="record"] {
+    outline-offset: -3px;
+  }
 }

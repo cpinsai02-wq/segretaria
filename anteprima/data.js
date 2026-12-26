@@ -45,7 +45,7 @@ for(let d=-14; d<=14; d++) {
   });
 }
 const reminders = ["Confermare le visite di domani","Richiamare il laboratorio","Ordinare i kit per l’igiene","Verificare i consensi firmati"].map((text,i) => ({
-  id:String(i),text,time:["09:30","11:00","14:00","17:00"][i],priority:["high","medium","medium","low"][i],status:"active",
+  id:String(i),date:today,text,time:["09:30","11:00","14:00","17:00"][i],priority:["high","medium","medium","low"][i],status:"active",
 }));
 const tasks = INITIAL_COLUMNS.flatMap(col => col.tasks.map((t,position) => ({...t,columnId:col.id,position})));
 const quotes = structuredClone(INITIAL_QUOTES);
@@ -155,6 +155,7 @@ function route(input, init={}) {
   if (key==="/quotes" && typeof body.amount==="number") body.amount=formatEuro(body.amount);
   if (method==="POST") {
     const defaults = {
+      "/reminders":{date:today,status:"active"},
       "/calendar/events":{time:body.startTime,color:types.find(t=>t.id===body.appointmentTypeId)?.color??colors[0],isAiGenerated:body.source==="AI Secretary"},
       "/clients":{avatar:"",initials:body.name?.split(" ").map(p=>p[0]).join("").slice(0,2),attributes:{},phone:"",email:"",treatments:[]},
       "/quotes":{date:new Date().toLocaleDateString("it-IT"),status:"quote_sent",isAiGenerated:false},

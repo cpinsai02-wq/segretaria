@@ -159,12 +159,13 @@ const SECTION_WORDS: Record<string, string> = {
 };
 
 interface AriaFinderProps {
+  onBriefing?: () => void;
   close: () => void;
   /** Assente se la pagina non ha una guida */
   restart?: () => void;
 }
 
-export function AriaFinder({ close, restart }: AriaFinderProps) {
+export function AriaFinder({ close, restart, onBriefing }: AriaFinderProps) {
   const { data: me } = useMe();
   const router = useRouter();
   const pathname = usePathname();
@@ -280,7 +281,11 @@ export function AriaFinder({ close, restart }: AriaFinderProps) {
   return <div className="space-y-3">
     <div className="flex items-center gap-3">
       <AriaHead className="w-14" active/>
-      <p className="text-sm font-semibold">Cosa vuoi trovare? Cerco in tutte le sezioni a cui hai accesso.</p>
+      <p className="flex-1 text-sm font-semibold">Cosa vuoi trovare? Cerco in tutte le sezioni a cui hai accesso.</p>
+      {onBriefing && <button type="button" aria-haspopup="dialog" onClick={onBriefing}
+        className="aria-glass aria-glass-sand shrink-0 rounded-[14px] px-3 min-h-11 text-sm font-bold">
+        Briefing<span className="text-pink">.</span>
+      </button>}
     </div>
     <label className="flex gap-2 items-center rounded-xl border border-line p-3 focus-within:border-pink">
       <Search size={18} className="text-pink"/>

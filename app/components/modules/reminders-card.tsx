@@ -1,5 +1,6 @@
 "use client";
 
+import { usePractice } from "../layout/practice";
 import { useState } from "react";
 import Link from "next/link";
 import { Archive, ArrowRight, Check, Clock3 } from "lucide-react";
@@ -18,6 +19,7 @@ const priorities = { high: "Alta", medium: "Media", low: "Bassa" };
 const byTime = (a: ReminderData, b: ReminderData) => a.time.localeCompare(b.time);
 
 export default function RemindersCard({ state, canWrite, compact = false }: RemindersCardProps) {
+  const practice = usePractice();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [last, setLast] = useState<ReminderData | null>(null);
@@ -72,7 +74,7 @@ export default function RemindersCard({ state, canWrite, compact = false }: Remi
   return (
     <section id={compact ? undefined : "promemoria"} tabIndex={compact ? undefined : -1}
       className="order-first min-w-0 rounded-[24px] border border-line bg-surface px-4 sm:px-6 xl:px-4 2xl:px-5 pt-5 pb-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+      <div {...practice.mark("reminders")} className="flex flex-wrap items-center justify-between gap-2 pb-2">
         <h2 className="flex items-center gap-2 text-[18px] sm:text-[20px] font-bold"><Clock3 size={20}/>Promemoria</h2>
         {compact && <Link href="/agenda#promemoria" className="flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4">Vedi tutti<ArrowRight size={16} className="text-pink"/></Link>}
       </div>
