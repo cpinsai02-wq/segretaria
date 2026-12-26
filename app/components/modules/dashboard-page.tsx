@@ -5,15 +5,16 @@ import { usePractice } from "../layout/practice";
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, FileText, ListChecks, MessageCircle, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, FileText, ListChecks, MessageCircle, Plus, Sparkles } from "lucide-react";
 
 import { Skeleton, ErrorState } from "@/app/components/ui/async-state";
-import { DAYS_OF_WEEK } from "@/app/constants/calendar";
+import { DayStrip } from "./day-strip";
+import { useDailyBriefing } from "@/app/hooks/use-daily-briefing";
 import { useApiData } from "@/app/hooks/use-api-data";
 import { useMe } from "@/app/hooks/use-me";
 import { useTerms } from "@/app/hooks/use-terms";
 import RemindersCard from "./reminders-card";
-import { addDays, buildWeek, formatLongDate, getVisibleRange, toISODate } from "@/app/lib/calendar-dates";
+import { addDays, getVisibleRange, toISODate } from "@/app/lib/calendar-dates";
 import { formatEuro, parseAmount } from "@/app/lib/amount";
 import { can } from "@/lib/auth/permissions";
 import type { CalendarEventData, ReminderData } from "@/app/types/calendar";
@@ -37,9 +38,10 @@ function Content({state, children, count}: {
 }
 
 function SectionTitle({icon, title, action, href}: {icon: ReactNode; title: string; action: string; href: string}) {
+  const practice = usePractice();
   return <div className="flex items-center gap-2 flex-wrap justify-between px-4 sm:px-6 pt-5 pb-2">
     <h2 className="flex items-center gap-2 text-[18px] sm:text-[20px] font-bold">{icon}{title}</h2>
-    <Link href={href} className="flex items-center gap-1.5 text-[12px] sm:text-[13px] font-semibold hover:underline underline-offset-4">{action}<ArrowRight size={16} className="text-pink"/></Link>
+    <Link {...(title === "Agenda" ? practice.mark("open-agenda") : {})} href={href} className="flex items-center gap-1.5 text-[12px] sm:text-[13px] font-semibold hover:underline underline-offset-4">{action}<ArrowRight size={16} className="text-pink"/></Link>
   </div>;
 }
 
@@ -66,20 +68,24 @@ export default function DashboardPage() {
   const practice = usePractice();
   const terms = useTerms();
   const { data: me, loading, error, reload } = useMe();
-  const [today] = useState(() => toISODate(new Date()));
-  const [date, setDate] = useState(today);
+  const briefing = useDailyBriefing(me);
+  const today = briefing.today || toISODate(new Date());
+  const [selection, setSelection] = useState<{day: string; picked: string} | null>(null);
+  const date = selection?.day === today ? selection.picked : today;
   const [expanded, setExpanded] = useState(false);
   const week = getVisibleRange("Week", date);
-  const days = buildWeek(date,today);
+
   const calendar = can(me?.permissions,"calendar:read");
   const messaging = can(me?.permissions,"chat:read");
   const activity = can(me?.permissions,"tasks:read");
   const quoting = can(me?.permissions,"quotes:read");
   const range = getVisibleRange("Week",today);
   const weekUrl = (period: typeof range) => `/api/calendar/events?from=${period.from}&to=${period.to}`;
-  const events = useApiData<CalendarEventData[]>(calendar ? weekUrl(week) : null);
-  const currentWeek = useApiData<CalendarEventData[]>(calendar && range.from !== week.from ? weekUrl(range) : null);
-  const scheduled = range.from === week.from ? events.data : currentWeek.data;
+  const visible = { from: addDays(week.from,-14), to: addDays(week.to,14) };
+  const events = useApiData<CalendarEventData[]>(calendar ? weekUrl(visible) : null);
+  const coversToday = today >= visible.from && today < visible.to;
+  const currentWeek = useApiData<CalendarEventData[]>(calendar && !coversToday ? weekUrl(range) : null);
+  const scheduled = coversToday ? events.data?.filter(e => e.date >= range.from && e.date < range.to) : currentWeek.data;
   const canReadReminders = can(me?.permissions,"reminders:read");
   const reminders = useApiData<ReminderData[]>(canReadReminders ? "/api/reminders" : null);
   const messages = useApiData<ChatListItem[]>(messaging ? "/api/conversations" : null);
@@ -123,17 +129,14 @@ export default function DashboardPage() {
       {calendar && <section className={card}>
         <SectionTitle icon={<CalendarDays size={21}/>} title="Agenda" action="Apri agenda" href={dayLink}/>
         <div className="px-3 sm:px-6 pb-4">
-          <div className="flex items-center justify-between gap-1 py-3 border-b border-line">
-            <button aria-label="Settimana precedente" onClick={() => setDate(addDays(date,-7))} className="py-3 sm:px-1 rounded-lg hover:bg-ink/5"><ChevronLeft size={17}/></button>
-            {days.map((day,i) => <button key={day.date} aria-label={formatLongDate(day.date)} aria-pressed={day.date===date} onClick={() => { if (day.date !== date) practice(day.date === today ? 2 : 1); setDate(day.date); setExpanded(false); }}
-              className={`flex-1 max-w-[64px] py-2 grid justify-items-center rounded-[14px] ${day.date === date ? "bg-pink text-white" : day.isToday ? "ring-1 ring-pink" : "hover:bg-ink/5"}`}>
-              <span className="text-[11px] sm:text-xs font-medium">{DAYS_OF_WEEK[i]}</span>
-              <span className="text-lg sm:text-xl font-bold leading-tight tracking-tight">{day.dateNum}</span>
-              <span className={`size-1 rounded-full mt-1 ${events.data?.some(e => e.date === day.date) ? day.date === date ? "bg-white" : "bg-pink" : ""}`}/>
-            </button>)}
-            <button aria-label="Settimana successiva" onClick={() => setDate(addDays(date,7))} className="py-3 sm:px-1 rounded-lg hover:bg-ink/5"><ChevronRight size={17}/></button>
-          </div>
-          {date !== today && <div className="flex justify-between py-3 text-xs font-semibold"><span>{formatLongDate(date)}</span><button className="underline" onClick={() => {setDate(today); practice(2);}}>Torna a oggi</button></div>}
+          <DayStrip today={today} date={date} unread={briefing.unread}
+            datesWithEvents={new Set(events.data?.map(e => e.date))}
+            onSelect={picked => {
+              if (picked === date) return;
+              practice.complete(picked === today ? "today" : "days");
+              setSelection({day: today, picked});
+              setExpanded(false);
+            }}/>
           <div className="divide-y divide-line">
             <Content state={events} count={appointments.length}>
               {appointments.slice(0,expanded ? undefined : 3).map(e => <Link key={e.id} href={dayLink+"&id="+encodeURIComponent(e.id)} className={row}>

@@ -204,7 +204,8 @@ export default function QuotesPage() {
                 key={s}
                 data-finder={s}
                 aria-pressed={statusFilter === s}
-                onClick={() => { setSelectedId(null); setStatusFilter(s); if (s === "quote_sent") practice(1); if (s === "all") practice(2); }}
+                {...practice.click(s)}
+                onClick={() => { setSelectedId(null); setStatusFilter(s); }}
                 className={`px-2.5 min-h-10 rounded-xl text-xs font-semibold transition-colors
                   ${statusFilter === s
                     ? "bg-accent text-accent-ink"
@@ -257,7 +258,7 @@ export default function QuotesPage() {
         <div key={selectedQuote.id} ref={revealDetail} className="quote-detail bg-surface rounded-2xl border border-line p-4 sm:p-5 text-sm wrap-anywhere space-y-4 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto">
           <div className="flex items-center justify-between">
             <QuoteStatusBadge quote={selectedQuote} />
-            <button type="button" aria-label="Chiudi dettaglio" className="flex items-center gap-1 p-2 rounded-lg text-xs font-semibold hover:bg-surface-muted" onClick={() => setSelectedId(null)}>
+            <button type="button" data-guide-return="Chiudi il dettaglio per ritrovare i filtri." aria-label="Chiudi dettaglio" className="flex items-center gap-1 p-2 rounded-lg text-xs font-semibold hover:bg-surface-muted" onClick={() => setSelectedId(null)}>
               <span className="xl:hidden">Elenco</span><X size={17} />
             </button>
           </div>

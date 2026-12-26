@@ -416,18 +416,13 @@ export default function ClientsPage() {
       {viewMode === "list" ? (
         <section className="bg-surface rounded-2xl border border-line overflow-hidden">
           <div className="flex flex-wrap items-center gap-3 p-4">
-            <label className="flex items-center gap-2 w-full sm:w-80 min-h-11 px-3 rounded-xl bg-white border border-line-strong focus-within:border-pink">
+            <label {...practice.search} className="flex items-center gap-2 w-full sm:w-80 min-h-11 px-3 rounded-xl bg-white border border-line-strong focus-within:border-pink">
               <Search size={17} className="shrink-0 text-pink" aria-hidden="true" />
               <input
                 type="search"
                 value={searchQuery}
                 aria-label={`Cerca ${terms.clientPlural.toLowerCase()}`}
-                onChange={e => {
-                  const value = e.target.value;
-                  setSearchQuery(value);
-                  if (value.trim().length >= 2) practice(1);
-                  if (!value) practice(2);
-                }}
+                onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Nome, codice, telefono o email"
                 className="flex-1 min-w-0 outline-none"
               />
@@ -445,9 +440,9 @@ export default function ClientsPage() {
               <span>{terms.clientSingular}</span><span>Contatti</span><span>Data di nascita</span><span className="max-xl:hidden">Convenzione</span>
             </div>
             <ul className="divide-y divide-line max-md:border-t border-line">
-              {filteredClients.map(c => (
+              {filteredClients.map((c, i) => (
                 <li key={c.id}>
-                  <button className={`${ROW} w-full py-3.5 text-left hover:bg-pink/5`} onClick={() => openDetail(c.id)}>
+                  <button {...(i === 0 ? practice.click("record") : {})} className={`${ROW} w-full py-3.5 text-left hover:bg-pink/5`} onClick={() => openDetail(c.id)}>
                     <span className="flex items-center gap-3 min-w-0">
                       <ClientAvatar client={c} className="size-10 border border-line" />
                       <span className="min-w-0"><strong className="block">{c.name}</strong><small className="text-ink-muted">{c.id}</small></span>
@@ -463,13 +458,13 @@ export default function ClientsPage() {
           </> : !clientsHook.error && (
             <div className="px-4 py-10 text-center border-t border-line">
               <p>{query ? "Nessun risultato per questa ricerca." : "Nessuna scheda in anagrafica."}</p>
-              {query && <button className="mt-2 underline" onClick={() => { setSearchQuery(""); practice(2); }}>Cancella ricerca</button>}
+              {query && <button className="mt-2 underline" onClick={() => { setSearchQuery(""); practice.complete("clear"); }}>Cancella ricerca</button>}
             </div>
           )}
         </section>
       ) : <>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="flex items-center gap-1.5 min-h-11 px-2 rounded-xl text-xs font-semibold hover:bg-line" onClick={() => setViewMode("list")}><ArrowLeft size={16} /> Elenco</button>
+          <button {...practice.click("list")} data-guide-return="Tocca «Elenco» per tornare alle schede e riprendere la guida." className="flex items-center gap-1.5 min-h-11 px-2 rounded-xl text-xs font-semibold hover:bg-line" onClick={() => setViewMode("list")}><ArrowLeft size={16} /> Elenco</button>
           {clients.length > 0 && (
             <select className="min-w-0 max-sm:order-last max-sm:w-full max-w-full min-h-10 px-2 rounded-xl border border-line bg-surface text-xs" aria-label={`Cambia ${singular}`} value={selectedClientId ?? ""} onChange={e => openDetail(e.target.value)}>
               {clients.map(c => <option key={c.id} value={c.id}>{c.name} · {c.id}</option>)}
@@ -512,8 +507,8 @@ export default function ClientsPage() {
 
               {canSensitive && (
                 <details className={FOLD} id="prestazioni">
-                  <summary className={SUMMARY}><Calendar size={17} /> Storico prestazioni <span className="text-xs font-medium text-ink-muted">{treatments.length}</span><ChevronDown size={17} /></summary>
-                  <div className="pb-4 space-y-3">
+                  <summary {...practice.click("history")} className={SUMMARY}><Calendar size={17} /> Storico prestazioni <span className="text-xs font-medium text-ink-muted">{treatments.length}</span><ChevronDown size={17} /></summary>
+                  <div {...practice.mark("visits")} className="pb-4 space-y-3">
                     {currentClient.recommendation && <p className="p-3 rounded-xl bg-surface-muted">{currentClient.recommendation}</p>}
                     {currentClient.previousVisit?.details && (
                       <div className="p-3 rounded-xl bg-surface-muted">

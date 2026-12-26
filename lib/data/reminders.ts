@@ -12,6 +12,7 @@ function toReminderData(row: Reminder, tz: string): ReminderData {
   return {
     id: row.id,
     text: row.text,
+    date: dateInZone(row.remindAt, tz),
     time: timeInZone(row.remindAt, tz),
     priority: row.priority,
     status: row.status,

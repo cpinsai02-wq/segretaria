@@ -148,7 +148,7 @@ export default function MaintenancePage() {
       {/* Header */}
       <div className="bg-surface rounded-2xl border border-line p-5">
         <div className="flex flex-wrap gap-2 items-center justify-between mb-3">
-          <h2 className="text-sm font-bold" aria-live="polite">{finished} di {visible.length} completate</h2>
+          <h2 {...practice.mark("progress")} className="text-sm font-bold" aria-live="polite">{finished} di {visible.length} completate</h2>
           {canWrite && <button onClick={() => setShowNewModal(true)}
             className="flex items-center gap-1 px-3 py-3 rounded-xl text-xs text-white bg-accent">
             <Plus size={15}/> Nuova attività
@@ -171,7 +171,8 @@ export default function MaintenancePage() {
           <button
             key={f}
             aria-pressed={filterSource === f}
-            onClick={() => {setFilterSource(f); if (f === "human") practice(1); if (f === "all") practice(2);}}
+            {...practice.click(f)}
+            onClick={() => setFilterSource(f)}
             className={`flex min-h-10 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors
               ${filterSource === f
                 ? "bg-accent text-accent-ink"
